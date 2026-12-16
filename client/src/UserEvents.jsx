@@ -3,6 +3,7 @@ import { apiRequest } from './api.js';
 import EventForm from './EventForm.jsx';
 import ManagementEvent from './ManagementEvent.jsx';
 import ManagementHeader from './ManagementHeader.jsx';
+import Icon from './Icon.jsx';
 
 export default function UserEvents({ user, onLogout, loggingOut, logoutError }) {
   const [results, setResults] = useState(null);
@@ -81,18 +82,18 @@ export default function UserEvents({ user, onLogout, loggingOut, logoutError }) 
   return (
     <main className="management-page">
       <ManagementHeader user={user} onLogout={onLogout} loggingOut={loggingOut} />
-      <section aria-labelledby="own-events-title">
+      <section className="management-content" aria-labelledby="own-events-title">
         <div className="management-title">
           <h1 id="own-events-title">Mano renginiai</h1>
           {results?.categories.length > 0 && !eventForm && (
-            <button type="button" onClick={() => openForm()}>Pridėti renginį</button>
+            <button type="button" onClick={() => openForm()}><Icon name="plus" /> Naujas renginys</button>
           )}
         </div>
         {logoutError && <p className="error" role="alert">{logoutError}</p>}
         {error && <p className="error" role="alert">{error}</p>}
         {notice && <p role="status">{notice}</p>}
-        {!results && !error && <p role="status">Įkeliami jūsų renginiai…</p>}
-        {results?.categories.length === 0 && <p>Renginį galėsite pridėti, kai administratorius įves kategoriją.</p>}
+        {!results && !error && <p role="status">Įkeliami renginiai…</p>}
+        {results?.categories.length === 0 && <p>Renginį galėsi pridėti, kai administratorius sukurs pirmą kategoriją.</p>}
         {eventForm && (
           <EventForm
             categories={results.categories}
@@ -101,8 +102,13 @@ export default function UserEvents({ user, onLogout, loggingOut, logoutError }) 
             onCancel={() => setEventForm(null)}
           />
         )}
-        {results?.events.length === 0 && <p>Dar nesate pateikę renginių.</p>}
-        {results?.events.length > 0 && (
+        {!eventForm && results?.events.length === 0 && results.categories.length > 0 && (
+          <div className="empty-state">
+            <Icon name="calendar-plus" size={44} />
+            <p>Dar nepateikei nė vieno renginio</p>
+          </div>
+        )}
+        {!eventForm && results?.events.length > 0 && (
           <ul className="management-event-list">
             {results.events.map(event => (
               <ManagementEvent key={event.id} event={event} categoryName={categoryNames.get(event.categoryId)}>
@@ -111,14 +117,12 @@ export default function UserEvents({ user, onLogout, loggingOut, logoutError }) 
                   type="button"
                   aria-label={'Redaguoti renginį ' + event.title}
                   onClick={() => openForm(event)}
-                  disabled={Boolean(eventForm)}
                 >Redaguoti</button>
                 <button
                   className="delete-event-button"
                   type="button"
                   aria-label={'Ištrinti renginį ' + event.title}
                   onClick={() => confirmDeletion(event)}
-                  disabled={Boolean(eventForm)}
                 >Ištrinti</button>
               </ManagementEvent>
             ))}

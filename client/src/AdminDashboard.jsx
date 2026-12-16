@@ -4,6 +4,7 @@ import AdminCategories from './AdminCategories.jsx';
 import AdminUsers from './AdminUsers.jsx';
 import ManagementEvent from './ManagementEvent.jsx';
 import ManagementHeader from './ManagementHeader.jsx';
+import Icon from './Icon.jsx';
 
 function AdminEvents() {
   const [results, setResults] = useState(null);
@@ -50,11 +51,16 @@ function AdminEvents() {
 
   return (
     <section aria-labelledby="admin-events-title">
-      <h1 id="admin-events-title">Renginių moderavimas</h1>
+      <h1 id="admin-events-title">Renginių peržiūra</h1>
       {error && <p className="error" role="alert">{error}</p>}
       {notice && <p role="status">{notice}</p>}
       {!results && !error && <p role="status">Įkeliami renginiai…</p>}
-      {results?.events.length === 0 && <p>Renginių kol kas nėra.</p>}
+      {results?.events.length === 0 && (
+        <div className="empty-state">
+          <Icon name="calendar-days" size={44} />
+          <p>Dar nėra pateiktų renginių</p>
+        </div>
+      )}
       {results?.events.length > 0 && (
         <ul className="management-event-list">
           {results.events.map(event => (
@@ -85,9 +91,9 @@ function AdminEvents() {
 }
 
 const sections = {
-  events: { label: 'Renginiai', View: AdminEvents },
-  users: { label: 'Vartotojai', View: AdminUsers },
-  categories: { label: 'Kategorijos', View: AdminCategories }
+  events: { label: 'Renginiai', icon: 'calendar-days', View: AdminEvents },
+  users: { label: 'Vartotojai', icon: 'users-round', View: AdminUsers },
+  categories: { label: 'Kategorijos', icon: 'layout-grid', View: AdminCategories }
 };
 
 export default function AdminDashboard({ user, onLogout, loggingOut, logoutError }) {
@@ -96,14 +102,19 @@ export default function AdminDashboard({ user, onLogout, loggingOut, logoutError
 
   return (
     <main className="management-page">
-      <ManagementHeader user={user} onLogout={onLogout} loggingOut={loggingOut} />
-      <nav className="admin-nav" aria-label="Administravimo skiltys">
-        {Object.entries(sections).map(([id, { label }]) => (
-          <button type="button" key={id} aria-pressed={section === id} onClick={() => setSection(id)}>{label}</button>
-        ))}
-      </nav>
-      {logoutError && <p className="error" role="alert">{logoutError}</p>}
-      <View />
+      <ManagementHeader user={user} onLogout={onLogout} loggingOut={loggingOut}>
+        <nav className="admin-nav" aria-label="Administravimo skiltys">
+          {Object.entries(sections).map(([id, { label, icon }]) => (
+            <button type="button" key={id} aria-pressed={section === id} onClick={() => setSection(id)}>
+              <Icon name={icon} /> {label}
+            </button>
+          ))}
+        </nav>
+      </ManagementHeader>
+      <div className="management-content">
+        {logoutError && <p className="error" role="alert">{logoutError}</p>}
+        <View />
+      </div>
     </main>
   );
 }

@@ -1,8 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { apiRequest } from './api.js';
+import AuthForm from './AuthForm.jsx';
+import ConcertPhoto from './ConcertPhoto.jsx';
+import Icon from './Icon.jsx';
 import AdminDashboard from './AdminDashboard.jsx';
 import PublicEvents from './PublicEvents.jsx';
+import SiteHeader from './SiteHeader.jsx';
 import UserEvents from './UserEvents.jsx';
 import './styles.css';
 
@@ -39,8 +43,7 @@ function App() {
     event.preventDefault();
     const fields = Object.fromEntries(new FormData(event.currentTarget));
     setBusy(true);
-    setError('');
-    setNotice('');
+    clearFeedback();
 
     try {
       const account = await request(registering ? 'register' : 'login', {
@@ -53,7 +56,7 @@ function App() {
         window.history.replaceState(null, '', '/');
         setRegistering(false);
         setLoginEmail(account.email);
-        setNotice('Paskyra sukurta. Dabar galite prisijungti.');
+        setNotice('Paskyra sukurta. Įvesk slaptažodį ir prisijunk.');
       } else {
         setUser(account);
       }
@@ -70,6 +73,7 @@ function App() {
 
     try {
       await request('logout', { method: 'POST' });
+      setLoginEmail('');
       setUser(null);
     } catch {
       setError('Nepavyko atsijungti.');
@@ -78,8 +82,10 @@ function App() {
     }
   }
 
-  const formTitle = registering ? 'Registracija' : 'Prisijungimas';
-  const submitLabel = registering ? 'Registruotis' : 'Prisijungti';
+  function clearFeedback() {
+    setError('');
+    setNotice('');
+  }
 
   if (user) {
     const Dashboard = user.role === 'admin' ? AdminDashboard : UserEvents;
@@ -88,48 +94,24 @@ function App() {
 
   return (
     <main className="auth-page">
-      <header className="site-header">
-        <span>Miesto renginiai</span>
-        <a href="/renginiai">Renginiai</a>
-      </header>
-      <section aria-labelledby="page-title">
-        <h1 id="page-title">{formTitle}</h1>
-        {error && <p className="error" role="alert">{error}</p>}
-        {notice && <p role="status">{notice}</p>}
-        {loading && <p role="status">Tikrinama sesija…</p>}
-        {!loading && (
-          <>
-            <form key={formTitle} onSubmit={submitCredentials}>
-              {registering && (
-                <label>
-                  Vardas
-                  <input name="name" autoComplete="name" maxLength={100} required />
-                </label>
-              )}
-              <label>
-                El. paštas
-                <input name="email" type="email" autoComplete="username" maxLength={254} defaultValue={loginEmail} required />
-              </label>
-              <label>
-                Slaptažodis
-                <input
-                  name="password"
-                  type="password"
-                  autoComplete={registering ? 'new-password' : 'current-password'}
-                  minLength={registering ? 8 : undefined}
-                  required
-                />
-              </label>
-              <button type="submit" disabled={busy}>{busy ? 'Palaukite…' : submitLabel}</button>
-            </form>
-            <p className="auth-switch">
-              <a href={registering ? '/' : '/registracija'}>
-                {registering ? 'Grįžti į prisijungimą' : 'Sukurti paskyrą'}
-              </a>
-            </p>
-          </>
+      <ConcertPhoto />
+      <SiteHeader>
+        <a href="/renginiai">Visi renginiai <Icon name="arrow-up-right" /></a>
+      </SiteHeader>
+      <div className="auth-layout">
+        {loading ? <p role="status">Tikrinama paskyra…</p> : (
+          <AuthForm
+            key={registering ? 'register' : 'login'}
+            registering={registering}
+            initialEmail={loginEmail}
+            onSubmit={submitCredentials}
+            onFill={clearFeedback}
+            busy={busy}
+            error={error}
+            notice={notice}
+          />
         )}
-      </section>
+      </div>
     </main>
   );
 }

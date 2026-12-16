@@ -18,7 +18,7 @@ export default function EventForm({ categories, currentEvent, onSaved, onCancel 
       : parseEventDateInput(timeInput);
 
     if (!startsAt) {
-      setError('Pasirinkite galiojančią datą ir laiką Vilniuje.');
+      setError('Pasirink galiojančią datą ir laiką Vilniuje.');
       return;
     }
 
@@ -50,12 +50,12 @@ export default function EventForm({ categories, currentEvent, onSaved, onCancel 
         <label>
           Kategorija
           <select name="categoryId" defaultValue={currentEvent?.categoryId ?? ''} required>
-            <option value="" disabled>Pasirinkite kategoriją</option>
+            <option value="" disabled>Pasirink kategoriją</option>
             {categories.map(category => <option key={category.id} value={category.id}>{category.name}</option>)}
           </select>
         </label>
         <label>
-          Renginio data ir laikas Vilniuje
+          Data ir laikas Vilniuje
           <input type="datetime-local" name="startsAt" defaultValue={initialTime} required />
         </label>
         <label>
