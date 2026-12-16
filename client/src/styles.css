@@ -49,7 +49,7 @@ form, label {
 
 form { gap: 1rem; }
 
-input, button {
+input, select, button {
   min-height: 2.75rem;
   padding: .65rem .85rem;
   border: 1px solid #99b1a6;
@@ -80,6 +80,39 @@ button:disabled {
 .public-page h1 {
   margin: 0;
   font-size: clamp(1.6rem, 5vw, 2.7rem);
+}
+
+.event-filters {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  align-items: end;
+  padding: 1rem;
+  border: 1px solid #d5e0d9;
+  border-radius: 1rem;
+  background: #fff;
+}
+
+.event-filters label {
+  color: #234039;
+  font-weight: 600;
+}
+
+.event-filters input, .event-filters select {
+  min-width: 0;
+  width: 100%;
+  color: inherit;
+  background-color: #fff;
+}
+
+.filter-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+}
+
+.filter-actions button[type='reset'] {
+  color: #145844;
+  border-color: #99b1a6;
+  background: #fff;
 }
 
 .event-list {
