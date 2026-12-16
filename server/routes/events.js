@@ -57,8 +57,50 @@ eventsRouter.get('/', async (req, res) => {
     if (end) filter.startsAt.$lt = end;
   }
 
-  const documents = await events.find(filter).sort({ startsAt: 1, _id: 1 }).toArray();
-  res.json({ events: documents.map(eventDetails) });
+  const documents = await events.aggregate([
+    { $match: filter },
+    { $sort: { startsAt: 1, _id: 1 } },
+    {
+      $lookup: {
+        from: ratings.collectionName,
+        localField: '_id',
+        foreignField: 'eventId',
+        pipeline: [{ $count: 'total' }],
+        as: 'ratingTotals'
+      }
+    }
+  ]).toArray();
+
+  res.json({
+    events: documents.map(event => ({
+      ...eventDetails(event),
+      ratingCount: event.ratingTotals[0]?.total ?? 0
+    }))
+  });
+});
+
+eventsRouter.post('/:eventId/ratings', async (req, res) => {
+  const { eventId } = req.params;
+  if (!ObjectId.isValid(eventId)) {
+    return res.status(404).json({ error: 'Renginys nerastas.' });
+  }
+
+  const id = ObjectId.createFromHexString(eventId);
+  const filter = { ...publicEventFilter, _id: id };
+  const projection = { projection: { _id: 1 } };
+  if (!await events.findOne(filter, projection)) {
+    return res.status(404).json({ error: 'Renginys nerastas.' });
+  }
+
+  const { insertedId } = await ratings.insertOne({ eventId: id, createdAt: new Date() });
+  const ratingCount = await ratings.countDocuments({ eventId: id });
+
+  if (!await events.findOne(filter, projection)) {
+    await ratings.deleteOne({ _id: insertedId });
+    return res.status(404).json({ error: 'Renginys nerastas.' });
+  }
+
+  res.status(201).json({ ratingCount });
 });
 
 eventsRouter.get('/mine', requireUser, async (req, res) => {
