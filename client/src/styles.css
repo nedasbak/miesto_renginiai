@@ -23,11 +23,13 @@ body { margin: 0; }
   font-weight: 700;
 }
 
-.site-header a {
+.site-header a, .auth-switch a {
   color: #145844;
   font-size: .95rem;
   text-underline-offset: .2em;
 }
+
+.auth-switch { margin: 1rem 0 0; }
 
 .auth-page section {
   padding: clamp(1.25rem, 6vw, 2rem);

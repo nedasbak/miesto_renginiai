@@ -36,7 +36,7 @@ if (process.argv.includes('--dev')) {
 } else {
   const clientDirectory = resolve(import.meta.dirname, '../dist');
   app.use(express.static(clientDirectory));
-  app.get('/renginiai', (req, res) => {
+  app.get(['/renginiai', '/registracija'], (req, res) => {
     res.sendFile('index.html', { root: clientDirectory });
   });
 }
