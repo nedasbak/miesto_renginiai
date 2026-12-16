@@ -1,11 +1,29 @@
 import express from 'express';
 import { connectDatabase } from './database/db.js';
+import authRouter from './routes/auth.js';
 
 const app = express();
 const port = Number(process.env.PORT ?? 3000);
 
 app.get('/api/health', (req, res) => {
   res.json({ status: 'ok' });
+});
+
+app.use('/api/auth', express.json({ limit: '16kb' }), authRouter);
+
+app.use((error, req, res, next) => {
+  if (res.headersSent) return next(error);
+
+  if (error.status === 413) {
+    return res.status(413).json({ error: 'Užklausos duomenys per dideli.' });
+  }
+
+  if (error.status === 400 || error.status === 415) {
+    return res.status(error.status).json({ error: 'Netinkamas užklausos formatas.' });
+  }
+
+  console.error(error);
+  res.status(500).json({ error: 'Įvyko serverio klaida.' });
 });
 
 await connectDatabase();
