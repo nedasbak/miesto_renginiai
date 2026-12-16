@@ -233,6 +233,12 @@ button:disabled {
 }
 
 .event-form-wide { grid-column: 1 / -1; min-width: 0; }
+.event-form-preview {
+  width: min(100%, 8rem);
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: .5rem;
+}
 
 .management-event-list {
   display: grid;
@@ -269,6 +275,13 @@ button:disabled {
 .management-event h2, .management-event p { margin: 0; }
 .management-event h2 { font-size: 1.15rem; }
 
+.management-event-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .5rem;
+}
+
 .event-status {
   width: fit-content;
   padding: .25rem .55rem;
@@ -283,5 +296,5 @@ button:disabled {
 
 @media (max-width: 40rem) {
   .management-event { grid-template-columns: 4.5rem minmax(0, 1fr); gap: .6rem; }
-  .management-event .event-status { grid-column: 2; }
+  .management-event-actions { grid-column: 2; }
 }

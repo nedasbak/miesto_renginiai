@@ -12,7 +12,7 @@ const eventStatuses = {
 export default function UserEvents({ user, onLogout, loggingOut, logoutError }) {
   const [results, setResults] = useState(null);
   const [error, setError] = useState('');
-  const [creating, setCreating] = useState(false);
+  const [eventForm, setEventForm] = useState(null);
   const [notice, setNotice] = useState('');
 
   useEffect(() => {
@@ -32,13 +32,20 @@ export default function UserEvents({ user, onLogout, loggingOut, logoutError }) 
 
   const categoryNames = new Map(results?.categories.map(category => [category.id, category.name]));
 
-  function addEvent(event) {
+  function openForm(event = null) {
+    setNotice('');
+    setEventForm({ event });
+  }
+
+  function saveEvent(event) {
+    const saved = eventForm.event ? { ...event, imageUrl: event.imageUrl + '?v=' + Date.now() } : event;
     setResults(previous => ({
       ...previous,
-      events: [...previous.events, event].sort((a, b) => a.startsAt.localeCompare(b.startsAt) || a.id.localeCompare(b.id))
+      events: [...previous.events.filter(item => item.id !== saved.id), saved]
+        .sort((a, b) => a.startsAt.localeCompare(b.startsAt) || a.id.localeCompare(b.id))
     }));
-    setCreating(false);
-    setNotice('Renginys pateiktas tvirtinti.');
+    setNotice(eventForm.event ? 'Pakeitimai išsaugoti. Renginys laukia patvirtinimo.' : 'Renginys pateiktas tvirtinti.');
+    setEventForm(null);
   }
 
   return (
@@ -54,8 +61,8 @@ export default function UserEvents({ user, onLogout, loggingOut, logoutError }) 
       <section aria-labelledby="own-events-title">
         <div className="management-title">
           <h1 id="own-events-title">Mano renginiai</h1>
-          {results?.categories.length > 0 && !creating && (
-            <button type="button" onClick={() => { setNotice(''); setCreating(true); }}>Pridėti renginį</button>
+          {results?.categories.length > 0 && !eventForm && (
+            <button type="button" onClick={() => openForm()}>Pridėti renginį</button>
           )}
         </div>
         {logoutError && <p className="error" role="alert">{logoutError}</p>}
@@ -63,7 +70,14 @@ export default function UserEvents({ user, onLogout, loggingOut, logoutError }) 
         {notice && <p role="status">{notice}</p>}
         {!results && !error && <p role="status">Įkeliami jūsų renginiai…</p>}
         {results?.categories.length === 0 && <p>Renginį galėsite pridėti, kai administratorius įves kategoriją.</p>}
-        {creating && <EventForm categories={results.categories} onSaved={addEvent} onCancel={() => setCreating(false)} />}
+        {eventForm && (
+          <EventForm
+            categories={results.categories}
+            currentEvent={eventForm.event}
+            onSaved={saveEvent}
+            onCancel={() => setEventForm(null)}
+          />
+        )}
         {results?.events.length === 0 && <p>Dar nesate pateikę renginių.</p>}
         {results?.events.length > 0 && (
           <ul className="management-event-list">
@@ -76,7 +90,16 @@ export default function UserEvents({ user, onLogout, loggingOut, logoutError }) 
                   <time dateTime={event.startsAt}>{formatEventDate(event.startsAt)}</time>
                   <p>{event.location}</p>
                 </div>
-                <span className={'event-status event-status-' + event.status}>{eventStatuses[event.status]}</span>
+                <div className="management-event-actions">
+                  <span className={'event-status event-status-' + event.status}>{eventStatuses[event.status]}</span>
+                  <button
+                    className="secondary-button"
+                    type="button"
+                    aria-label={'Redaguoti renginį ' + event.title}
+                    onClick={() => openForm(event)}
+                    disabled={Boolean(eventForm)}
+                  >Redaguoti</button>
+                </div>
               </li>
             ))}
           </ul>
