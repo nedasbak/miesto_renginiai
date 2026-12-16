@@ -1,8 +1,8 @@
 import { Router } from 'express';
 import { ObjectId } from 'mongodb';
 import db from '../database/db.js';
-import { activeEventFilter, eventDetails, events } from '../database/events.js';
-import { requireUser } from '../middleware/session.js';
+import { activeEventFilter, eventDetails, events, publicEventFilter } from '../database/events.js';
+import { getSessionUser, requireUser } from '../middleware/session.js';
 import { deleteEventImage, eventImageDirectory, readEventForm, saveEventImage } from '../services/eventImages.js';
 
 const eventsRouter = Router();
@@ -28,6 +28,39 @@ function ownedEventFilter(req) {
   };
 }
 
+eventsRouter.get('/', async (req, res) => {
+  const { categoryId, from, to } = req.query;
+  const filter = { ...publicEventFilter };
+
+  if (categoryId !== undefined) {
+    if (typeof categoryId !== 'string' || !ObjectId.isValid(categoryId)) {
+      return res.status(400).json({ error: 'Pasirinkite galiojančią renginio kategoriją.' });
+    }
+
+    filter.categoryId = ObjectId.createFromHexString(categoryId);
+  }
+
+  const start = parseStartTime(from);
+  const end = parseStartTime(to);
+
+  if ((from !== undefined && !start) || (to !== undefined && !end)) {
+    return res.status(400).json({ error: 'Nurodykite galiojančią filtro datą ir laiką.' });
+  }
+
+  if (start && end && start >= end) {
+    return res.status(400).json({ error: 'Filtro pabaiga turi būti vėlesnė už pradžią.' });
+  }
+
+  if (start || end) {
+    filter.startsAt = {};
+    if (start) filter.startsAt.$gte = start;
+    if (end) filter.startsAt.$lt = end;
+  }
+
+  const documents = await events.find(filter).sort({ startsAt: 1, _id: 1 }).toArray();
+  res.json({ events: documents.map(eventDetails) });
+});
+
 eventsRouter.get('/mine', requireUser, async (req, res) => {
   const userId = ObjectId.createFromHexString(req.user.id);
   const documents = await events.find({ userId, ...activeEventFilter }).sort({ startsAt: 1, _id: 1 }).toArray();
@@ -36,15 +69,17 @@ eventsRouter.get('/mine', requireUser, async (req, res) => {
   res.json({ events: documents.map(eventDetails) });
 });
 
-eventsRouter.get('/:eventId/image', requireUser, async (req, res, next) => {
+eventsRouter.get('/:eventId/image', async (req, res, next) => {
   const { eventId } = req.params;
   if (!ObjectId.isValid(eventId)) {
     return res.status(404).json({ error: 'Renginio nuotrauka nerasta.' });
   }
 
+  const viewer = await getSessionUser(req);
   const filter = { _id: ObjectId.createFromHexString(eventId), ...activeEventFilter };
-  if (req.user.role !== 'admin') {
-    filter.userId = ObjectId.createFromHexString(req.user.id);
+  if (viewer?.role !== 'admin') {
+    filter.$or = [{ status: 'approved' }];
+    if (viewer) filter.$or.push({ userId: ObjectId.createFromHexString(viewer.id) });
   }
 
   const event = await events.findOne(filter, { projection: { imagePath: 1 } });

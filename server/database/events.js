@@ -2,6 +2,7 @@ import db from './db.js';
 
 export const events = db.collection('events');
 export const activeEventFilter = { isDeleting: { $ne: true } };
+export const publicEventFilter = { ...activeEventFilter, status: 'approved' };
 
 export function eventDetails(event) {
   const id = event._id.toHexString();
