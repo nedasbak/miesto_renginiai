@@ -31,6 +31,16 @@ function parseStartTime(value) {
   return Number.isNaN(date.getTime()) || date.toISOString() !== iso ? null : date;
 }
 
+function ownedEventFilter(req) {
+  const { eventId } = req.params;
+  if (!ObjectId.isValid(eventId)) return null;
+
+  return {
+    _id: ObjectId.createFromHexString(eventId),
+    userId: ObjectId.createFromHexString(req.user.id)
+  };
+}
+
 eventsRouter.get('/mine', requireUser, async (req, res) => {
   const userId = ObjectId.createFromHexString(req.user.id);
   const documents = await events.find({ userId }).sort({ startsAt: 1, _id: 1 }).toArray();
@@ -40,15 +50,8 @@ eventsRouter.get('/mine', requireUser, async (req, res) => {
 });
 
 eventsRouter.get('/:eventId/image', requireUser, async (req, res, next) => {
-  const { eventId } = req.params;
-  if (!ObjectId.isValid(eventId)) {
-    return res.status(404).json({ error: 'Renginio nuotrauka nerasta.' });
-  }
-
-  const event = await events.findOne(
-    { _id: ObjectId.createFromHexString(eventId), userId: ObjectId.createFromHexString(req.user.id) },
-    { projection: { imagePath: 1 } }
-  );
+  const filter = ownedEventFilter(req);
+  const event = filter ? await events.findOne(filter, { projection: { imagePath: 1 } }) : null;
   if (!event) {
     return res.status(404).json({ error: 'Renginio nuotrauka nerasta.' });
   }
@@ -67,7 +70,7 @@ eventsRouter.get('/:eventId/image', requireUser, async (req, res, next) => {
   });
 });
 
-eventsRouter.post('/', requireUser, readEventForm, async (req, res) => {
+async function validateEventForm(req, res, next) {
   const { title, categoryId, startsAt, location } = req.body;
   const titleText = typeof title === 'string' ? title.trim() : '';
   const locationText = typeof location === 'string' ? location.trim() : '';
@@ -89,24 +92,34 @@ eventsRouter.post('/', requireUser, readEventForm, async (req, res) => {
     return res.status(400).json({ error: 'Pasirinkite renginio kategoriją.' });
   }
 
-  const category = await categories.findOne({ _id: ObjectId.createFromHexString(categoryId) });
+  const category = await categories.findOne(
+    { _id: ObjectId.createFromHexString(categoryId) },
+    { projection: { _id: 1 } }
+  );
   if (!category) {
     return res.status(400).json({ error: 'Pasirinkta kategorija neegzistuoja.' });
   }
 
+  req.eventFields = {
+    categoryId: category._id,
+    title: titleText,
+    startsAt: date,
+    location: locationText,
+    status: 'pending'
+  };
+  next();
+}
+
+eventsRouter.post('/', requireUser, readEventForm, validateEventForm, async (req, res) => {
   const imagePath = await saveEventImage(req.file);
   if (!imagePath) {
     return res.status(400).json({ error: 'Įkelkite JPEG, PNG arba WebP nuotrauką.' });
   }
 
   const event = {
-    userId: ObjectId.createFromHexString(req.user.id),
-    categoryId: category._id,
-    title: titleText,
-    startsAt: date,
-    location: locationText,
+    ...req.eventFields,
     imagePath,
-    status: 'pending'
+    userId: ObjectId.createFromHexString(req.user.id)
   };
 
   let insertedId;
@@ -118,6 +131,45 @@ eventsRouter.post('/', requireUser, readEventForm, async (req, res) => {
   }
 
   res.status(201).json({ event: eventDetails({ ...event, _id: insertedId }) });
+});
+
+async function requireEventOwner(req, res, next) {
+  const filter = ownedEventFilter(req);
+  if (!filter || !await events.findOne(filter, { projection: { _id: 1 } })) {
+    return res.status(404).json({ error: 'Renginys nerastas.' });
+  }
+
+  req.eventFilter = filter;
+  next();
+}
+
+eventsRouter.put('/:eventId', requireUser, requireEventOwner, readEventForm, validateEventForm, async (req, res) => {
+  const changes = req.eventFields;
+  if (req.file) {
+    const imagePath = await saveEventImage(req.file);
+    if (!imagePath) {
+      return res.status(400).json({ error: 'Įkelkite JPEG, PNG arba WebP nuotrauką.' });
+    }
+
+    changes.imagePath = imagePath;
+  }
+
+  let previous;
+  try {
+    previous = await events.findOneAndUpdate(req.eventFilter, { $set: changes }, { returnDocument: 'before' });
+  } catch (error) {
+    if (changes.imagePath) await deleteEventImage(changes.imagePath).catch(console.error);
+    throw error;
+  }
+
+  if (!previous) {
+    if (changes.imagePath) await deleteEventImage(changes.imagePath).catch(console.error);
+    return res.status(404).json({ error: 'Renginys nerastas.' });
+  }
+
+  if (changes.imagePath) await deleteEventImage(previous.imagePath).catch(console.error);
+
+  res.json({ event: eventDetails({ ...previous, ...changes }) });
 });
 
 export default eventsRouter;
