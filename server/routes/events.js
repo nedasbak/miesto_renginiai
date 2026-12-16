@@ -7,6 +7,8 @@ import { deleteEventImage, eventImageDirectory, readEventForm, saveEventImage } 
 const eventsRouter = Router();
 const events = db.collection('events');
 const categories = db.collection('categories');
+const ratings = db.collection('ratings');
+const activeEvent = { isDeleting: { $ne: true } };
 
 function eventDetails(event) {
   const id = event._id.toHexString();
@@ -43,7 +45,7 @@ function ownedEventFilter(req) {
 
 eventsRouter.get('/mine', requireUser, async (req, res) => {
   const userId = ObjectId.createFromHexString(req.user.id);
-  const documents = await events.find({ userId }).sort({ startsAt: 1, _id: 1 }).toArray();
+  const documents = await events.find({ userId, ...activeEvent }).sort({ startsAt: 1, _id: 1 }).toArray();
 
   res.set('Cache-Control', 'private, no-store');
   res.json({ events: documents.map(eventDetails) });
@@ -51,7 +53,9 @@ eventsRouter.get('/mine', requireUser, async (req, res) => {
 
 eventsRouter.get('/:eventId/image', requireUser, async (req, res, next) => {
   const filter = ownedEventFilter(req);
-  const event = filter ? await events.findOne(filter, { projection: { imagePath: 1 } }) : null;
+  const event = filter
+    ? await events.findOne({ ...filter, ...activeEvent }, { projection: { imagePath: 1 } })
+    : null;
   if (!event) {
     return res.status(404).json({ error: 'Renginio nuotrauka nerasta.' });
   }
@@ -134,8 +138,9 @@ eventsRouter.post('/', requireUser, readEventForm, validateEventForm, async (req
 });
 
 async function requireEventOwner(req, res, next) {
-  const filter = ownedEventFilter(req);
-  if (!filter || !await events.findOne(filter, { projection: { _id: 1 } })) {
+  const ownership = ownedEventFilter(req);
+  const filter = { ...ownership, ...activeEvent };
+  if (!ownership || !await events.findOne(filter, { projection: { _id: 1 } })) {
     return res.status(404).json({ error: 'Renginys nerastas.' });
   }
 
@@ -170,6 +175,27 @@ eventsRouter.put('/:eventId', requireUser, requireEventOwner, readEventForm, val
   if (changes.imagePath) await deleteEventImage(previous.imagePath).catch(console.error);
 
   res.json({ event: eventDetails({ ...previous, ...changes }) });
+});
+
+eventsRouter.delete('/:eventId', requireUser, async (req, res) => {
+  const filter = ownedEventFilter(req);
+  const event = filter
+    ? await events.findOneAndUpdate(
+      filter,
+      { $set: { isDeleting: true } },
+      { projection: { imagePath: 1 } }
+    )
+    : null;
+
+  if (!event) {
+    return res.status(404).json({ error: 'Renginys nerastas.' });
+  }
+
+  await deleteEventImage(event.imagePath);
+  await ratings.deleteMany({ eventId: event._id });
+  await events.deleteOne({ ...filter, isDeleting: true });
+
+  res.status(204).end();
 });
 
 export default eventsRouter;

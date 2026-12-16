@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { mkdir, rm, writeFile } from 'node:fs/promises';
-import { resolve } from 'node:path';
+import { dirname, resolve } from 'node:path';
 import { fileTypeFromBuffer } from 'file-type';
 import multer from 'multer';
 
@@ -51,6 +51,11 @@ export async function saveEventImage(file) {
   return filename;
 }
 
-export function deleteEventImage(filename) {
-  return rm(resolve(eventImageDirectory, filename), { force: true });
+export async function deleteEventImage(filename) {
+  const path = resolve(eventImageDirectory, filename);
+  if (dirname(path) !== eventImageDirectory) {
+    throw new Error('Netinkamas renginio nuotraukos kelias.');
+  }
+
+  await rm(path, { force: true });
 }
