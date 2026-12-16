@@ -16,4 +16,8 @@ export async function connectDatabase() {
   }
 }
 
+export function closeDatabase() {
+  return client.close();
+}
+
 export default db;
