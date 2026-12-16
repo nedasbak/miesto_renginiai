@@ -1,20 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { apiRequest } from './api.js';
-import { eventTimeZone, formatEventDate } from './eventDates.js';
-
-const zoneOffset = new Intl.DateTimeFormat('en-GB', { timeZone: eventTimeZone, timeZoneName: 'longOffset' });
-
-function dateBoundary(value, nextDay = false) {
-  const midnight = new Date(value + 'T00:00:00Z');
-  if (nextDay) midnight.setUTCDate(midnight.getUTCDate() + 1);
-
-  const offset = zoneOffset.formatToParts(midnight).find(part => part.type === 'timeZoneName').value;
-  const [hours = 0, minutes = 0, seconds = 0] = offset.slice(4).split(':').map(Number);
-  const direction = offset.startsWith('GMT-') ? -1 : 1;
-  const offsetMs = direction * (hours * 3600 + minutes * 60 + seconds) * 1000;
-
-  return new Date(midnight.getTime() - offsetMs).toISOString();
-}
+import { eventDateBoundary, formatEventDate } from './eventDates.js';
 
 export default function PublicEvents() {
   const [events, setEvents] = useState(null);
@@ -67,8 +53,8 @@ export default function PublicEvents() {
 
     const params = new URLSearchParams();
     if (categoryId) params.set('categoryId', categoryId);
-    if (from) params.set('from', dateBoundary(from));
-    if (to) params.set('to', dateBoundary(to, true));
+    if (from) params.set('from', eventDateBoundary(from));
+    if (to) params.set('to', eventDateBoundary(to, true));
 
     setDateError('');
     setQuery(params);

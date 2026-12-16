@@ -111,7 +111,7 @@ button:disabled {
   gap: .5rem;
 }
 
-.filter-actions button[type='reset'] {
+.filter-actions button[type='reset'], .secondary-button {
   color: #145844;
   border-color: #99b1a6;
   background: #fff;
@@ -199,6 +199,40 @@ button:disabled {
 }
 
 .account-name { overflow-wrap: anywhere; }
+
+.management-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+  margin-bottom: 1.25rem;
+}
+
+.management-title h1 { margin: 0; }
+
+.event-form-panel {
+  margin-block: 1rem;
+  padding: clamp(1rem, 4vw, 1.5rem);
+  border: 1px solid #d5e0d9;
+  border-radius: .75rem;
+  background: #fff;
+}
+
+.event-form-panel h2 { margin: 0 0 1rem; }
+
+.event-form {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  align-items: start;
+}
+
+.event-form input, .event-form select {
+  width: 100%;
+  min-width: 0;
+  background: #fff;
+}
+
+.event-form-wide { grid-column: 1 / -1; min-width: 0; }
 
 .management-event-list {
   display: grid;
