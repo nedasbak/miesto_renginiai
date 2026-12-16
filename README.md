@@ -3,6 +3,9 @@
 „MongoDB“ `127.0.0.1:27017`.
 
 ```bash
+
+SERVERIO PALEIDIMAS
+
 npm ci
 npm run seed
 npm start
@@ -16,8 +19,6 @@ Vartotojo registracija [localhost:3000/registracija](http://localhost:3000/regis
 
 Administratorius `admin@example.test` `MiestoAdmin123!`
 Vartotojas `vartotojas@example.test` `MiestoVartotojas123!`
-
-V
 
 ## Duomenų modelis
 
