@@ -1,5 +1,6 @@
 const nonEmptyString = { bsonType: 'string', minLength: 1 };
 const reference = { bsonType: 'objectId' };
+export const categoryNameCollation = { locale: 'lt', strength: 2 };
 
 const schemas = {
   users: {
@@ -49,7 +50,7 @@ export async function initializeCollections(db) {
   await db.collection('users').createIndex({ email: 1 }, { unique: true });
   await db.collection('categories').createIndex(
     { name: 1 },
-    { unique: true, collation: { locale: 'lt', strength: 2 } }
+    { unique: true, collation: categoryNameCollation }
   );
   await db.collection('events').createIndexes([
     { key: { status: 1, startsAt: 1 } },

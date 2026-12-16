@@ -2,6 +2,7 @@ import express from 'express';
 import { connectDatabase } from './database/db.js';
 import { sessionMiddleware } from './middleware/session.js';
 import authRouter from './routes/auth.js';
+import categoriesRouter from './routes/categories.js';
 
 const app = express();
 const port = Number(process.env.PORT ?? 3000);
@@ -12,6 +13,7 @@ app.get('/api/health', (req, res) => {
 
 app.use('/api', sessionMiddleware);
 app.use('/api/auth', express.json({ limit: '16kb' }), authRouter);
+app.use('/api/categories', categoriesRouter);
 
 app.use((error, req, res, next) => {
   if (res.headersSent) return next(error);
