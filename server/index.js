@@ -34,7 +34,11 @@ if (process.argv.includes('--dev')) {
   const vite = await createViteServer({ server: { middlewareMode: true, ws: { server } } });
   app.use(vite.middlewares);
 } else {
-  app.use(express.static(resolve(import.meta.dirname, '../dist')));
+  const clientDirectory = resolve(import.meta.dirname, '../dist');
+  app.use(express.static(clientDirectory));
+  app.get('/renginiai', (req, res) => {
+    res.sendFile('index.html', { root: clientDirectory });
+  });
 }
 
 app.use((error, req, res, next) => {

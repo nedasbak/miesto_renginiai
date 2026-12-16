@@ -8,18 +8,28 @@
 
 body { margin: 0; }
 
-main {
+.auth-page {
   width: min(100% - 2rem, 27rem);
   margin: clamp(2rem, 12vh, 7rem) auto;
 }
 
-header {
+.site-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
   margin-bottom: 1.25rem;
   font-size: 1.15rem;
   font-weight: 700;
 }
 
-section {
+.site-header a {
+  color: #145844;
+  font-size: .95rem;
+  text-underline-offset: .2em;
+}
+
+.auth-page section {
   padding: clamp(1.25rem, 6vw, 2rem);
   border: 1px solid #d5e0d9;
   border-radius: 1rem;
@@ -61,3 +71,47 @@ button:disabled {
 }
 
 .error { color: #a12825; }
+
+.public-page {
+  width: min(100% - 2rem, 70rem);
+  margin: clamp(1.5rem, 5vw, 4rem) auto;
+}
+
+.public-page h1 {
+  margin: 0;
+  font-size: clamp(1.6rem, 5vw, 2.7rem);
+}
+
+.event-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+  gap: 1.25rem;
+  margin-top: 1.5rem;
+}
+
+.event-card {
+  overflow: hidden;
+  border: 1px solid #d5e0d9;
+  border-radius: 1rem;
+  background: #fff;
+}
+
+.event-card img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  background: #dde8e1;
+}
+
+.event-card-body {
+  display: grid;
+  gap: .55rem;
+  padding: 1rem;
+  overflow-wrap: anywhere;
+}
+
+.event-card h2, .event-card p { margin: 0; }
+.event-card h2 { font-size: 1.25rem; }
+.event-category { color: #32614f; font-size: .875rem; font-weight: 650; }
+.event-card time { font-size: .95rem; }

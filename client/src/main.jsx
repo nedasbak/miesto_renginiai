@@ -1,16 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
+import { apiRequest } from './api.js';
+import PublicEvents from './PublicEvents.jsx';
 import './styles.css';
 
 async function request(path, options) {
-  const response = await fetch('/api/auth/' + path, options);
-
-  if (response.status === 204) return null;
-
-  const data = await response.json();
-  if (!response.ok) throw new Error(data.error);
-
-  return data.user;
+  const data = await apiRequest('/auth/' + path, options);
+  return data?.user ?? null;
 }
 
 function App() {
@@ -69,8 +65,11 @@ function App() {
   }
 
   return (
-    <main>
-      <header>Miesto renginiai</header>
+    <main className="auth-page">
+      <header className="site-header">
+        <span>Miesto renginiai</span>
+        <a href="/renginiai">Renginiai</a>
+      </header>
       <section aria-labelledby="page-title">
         <h1 id="page-title">{user ? user.name : 'Prisijungimas'}</h1>
         {error && <p className="error" role="alert">{error}</p>}
@@ -94,4 +93,5 @@ function App() {
   );
 }
 
-createRoot(document.getElementById('root')).render(<App />);
+const isPublicPage = /^\/renginiai\/?$/.test(window.location.pathname);
+createRoot(document.getElementById('root')).render(isPublicPage ? <PublicEvents /> : <App />);
