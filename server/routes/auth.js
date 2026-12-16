@@ -2,7 +2,7 @@ import { Router } from 'express';
 import bcrypt from 'bcrypt';
 import { MongoServerError } from 'mongodb';
 import { publicUser, users } from '../database/users.js';
-import { requireUser, sessionCookieName, sessionCookieOptions } from '../middleware/session.js';
+import { getSessionUser, requireUser, sessionCookieName, sessionCookieOptions } from '../middleware/session.js';
 
 const authRouter = Router();
 const emailPattern = /^[^\s@\u0000-\u001f\u007f]+@[a-z0-9-]+(?:\.[a-z0-9-]+)+$/i;
@@ -86,6 +86,10 @@ authRouter.post('/login', async (req, res, next) => {
 
 authRouter.get('/me', requireUser, (req, res) => {
   res.json({ user: req.user });
+});
+
+authRouter.get('/session', async (req, res) => {
+  res.json({ user: await getSessionUser(req) });
 });
 
 authRouter.post('/logout', (req, res, next) => {

@@ -14,7 +14,7 @@ export const sessionMiddleware = session({
   cookie: { ...sessionCookieOptions, secure: 'auto', maxAge: 8 * 60 * 60 * 1000 }
 });
 
-export async function requireUser(req, res, next) {
+export async function getSessionUser(req) {
   const userId = req.session?.userId;
   const user = userId
     ? await users.findOne(
@@ -23,11 +23,17 @@ export async function requireUser(req, res, next) {
     )
     : null;
 
+  return user ? publicUser(user) : null;
+}
+
+export async function requireUser(req, res, next) {
+  const user = await getSessionUser(req);
+
   if (!user) {
     return res.status(401).json({ error: 'Prisijunkite, kad galėtumėte tęsti.' });
   }
 
-  req.user = publicUser(user);
+  req.user = user;
   next();
 }
 
