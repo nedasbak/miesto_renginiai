@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { apiRequest } from './api.js';
+import AdminDashboard from './AdminDashboard.jsx';
 import PublicEvents from './PublicEvents.jsx';
 import UserEvents from './UserEvents.jsx';
 import './styles.css';
@@ -80,8 +81,9 @@ function App() {
   const formTitle = registering ? 'Registracija' : 'Prisijungimas';
   const submitLabel = registering ? 'Registruotis' : 'Prisijungti';
 
-  if (user?.role === 'user') {
-    return <UserEvents user={user} onLogout={logout} loggingOut={busy} logoutError={error} />;
+  if (user) {
+    const Dashboard = user.role === 'admin' ? AdminDashboard : UserEvents;
+    return <Dashboard user={user} onLogout={logout} loggingOut={busy} logoutError={error} />;
   }
 
   return (
@@ -91,12 +93,11 @@ function App() {
         <a href="/renginiai">Renginiai</a>
       </header>
       <section aria-labelledby="page-title">
-        <h1 id="page-title">{user?.name ?? formTitle}</h1>
+        <h1 id="page-title">{formTitle}</h1>
         {error && <p className="error" role="alert">{error}</p>}
         {notice && <p role="status">{notice}</p>}
         {loading && <p role="status">Tikrinama sesija…</p>}
-        {!loading && user && <button type="button" onClick={logout} disabled={busy}>Atsijungti</button>}
-        {!loading && !user && (
+        {!loading && (
           <>
             <form key={formTitle} onSubmit={submitCredentials}>
               {registering && (
