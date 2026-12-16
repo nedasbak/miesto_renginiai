@@ -7,3 +7,11 @@ export async function apiRequest(path, options) {
 
   return data;
 }
+
+export function apiJson(path, method, data) {
+  return apiRequest(path, {
+    method,
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data)
+  });
+}

@@ -200,6 +200,48 @@ button:disabled {
 
 .account-name { overflow-wrap: anywhere; }
 
+.admin-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+  margin-bottom: 1.5rem;
+}
+
+.admin-nav button[aria-pressed='false'] {
+  color: #145844;
+  background: #fff;
+}
+
+.admin-items {
+  display: grid;
+  gap: .65rem;
+  padding: 0;
+  list-style: none;
+}
+
+.admin-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+  padding: 1rem;
+  border: 1px solid #d5e0d9;
+  border-radius: .75rem;
+  overflow-wrap: anywhere;
+  background: #fff;
+}
+
+.admin-item h2, .admin-item p { margin: 0; }
+.admin-item h2 { font-size: 1.1rem; }
+
+.category-form {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  align-items: end;
+}
+
+.category-form input { width: 100%; }
+
 .management-title {
   display: flex;
   flex-wrap: wrap;

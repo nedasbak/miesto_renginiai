@@ -1,9 +1,11 @@
 import React, { useEffect, useState } from 'react';
-import { apiRequest } from './api.js';
+import { apiJson, apiRequest } from './api.js';
+import AdminCategories from './AdminCategories.jsx';
+import AdminUsers from './AdminUsers.jsx';
 import ManagementEvent from './ManagementEvent.jsx';
 import ManagementHeader from './ManagementHeader.jsx';
 
-export default function AdminDashboard({ user, onLogout, loggingOut, logoutError }) {
+function AdminEvents() {
   const [results, setResults] = useState(null);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -30,11 +32,7 @@ export default function AdminDashboard({ user, onLogout, loggingOut, logoutError
     setNotice('');
 
     try {
-      const { event } = await apiRequest('/admin/events/' + eventId + '/status', {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ status })
-      });
+      const { event } = await apiJson('/admin/events/' + eventId + '/status', 'PATCH', { status });
 
       setResults(previous => ({
         ...previous,
@@ -51,41 +49,61 @@ export default function AdminDashboard({ user, onLogout, loggingOut, logoutError
   const categoryNames = new Map(results?.categories.map(category => [category.id, category.name]));
 
   return (
+    <section aria-labelledby="admin-events-title">
+      <h1 id="admin-events-title">Renginių moderavimas</h1>
+      {error && <p className="error" role="alert">{error}</p>}
+      {notice && <p role="status">{notice}</p>}
+      {!results && !error && <p role="status">Įkeliami renginiai…</p>}
+      {results?.events.length === 0 && <p>Renginių kol kas nėra.</p>}
+      {results?.events.length > 0 && (
+        <ul className="management-event-list">
+          {results.events.map(event => (
+            <ManagementEvent key={event.id} event={event} categoryName={categoryNames.get(event.categoryId)}>
+              {event.status !== 'approved' && (
+                <button
+                  type="button"
+                  aria-label={'Patvirtinti renginį ' + event.title}
+                  onClick={() => moderate(event.id, 'approved')}
+                  disabled={updating}
+                >Patvirtinti</button>
+              )}
+              {event.status !== 'blocked' && (
+                <button
+                  className="danger-button"
+                  type="button"
+                  aria-label={'Blokuoti renginį ' + event.title}
+                  onClick={() => moderate(event.id, 'blocked')}
+                  disabled={updating}
+                >Blokuoti</button>
+              )}
+            </ManagementEvent>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+const sections = {
+  events: { label: 'Renginiai', View: AdminEvents },
+  users: { label: 'Vartotojai', View: AdminUsers },
+  categories: { label: 'Kategorijos', View: AdminCategories }
+};
+
+export default function AdminDashboard({ user, onLogout, loggingOut, logoutError }) {
+  const [section, setSection] = useState('events');
+  const { View } = sections[section];
+
+  return (
     <main className="management-page">
       <ManagementHeader user={user} onLogout={onLogout} loggingOut={loggingOut} />
-      <section aria-labelledby="admin-events-title">
-        <h1 id="admin-events-title">Renginių moderavimas</h1>
-        {logoutError && <p className="error" role="alert">{logoutError}</p>}
-        {error && <p className="error" role="alert">{error}</p>}
-        {notice && <p role="status">{notice}</p>}
-        {!results && !error && <p role="status">Įkeliami renginiai…</p>}
-        {results?.events.length === 0 && <p>Renginių kol kas nėra.</p>}
-        {results?.events.length > 0 && (
-          <ul className="management-event-list">
-            {results.events.map(event => (
-              <ManagementEvent key={event.id} event={event} categoryName={categoryNames.get(event.categoryId)}>
-                {event.status !== 'approved' && (
-                  <button
-                    type="button"
-                    aria-label={'Patvirtinti renginį ' + event.title}
-                    onClick={() => moderate(event.id, 'approved')}
-                    disabled={updating}
-                  >Patvirtinti</button>
-                )}
-                {event.status !== 'blocked' && (
-                  <button
-                    className="danger-button"
-                    type="button"
-                    aria-label={'Blokuoti renginį ' + event.title}
-                    onClick={() => moderate(event.id, 'blocked')}
-                    disabled={updating}
-                  >Blokuoti</button>
-                )}
-              </ManagementEvent>
-            ))}
-          </ul>
-        )}
-      </section>
+      <nav className="admin-nav" aria-label="Administravimo skiltys">
+        {Object.entries(sections).map(([id, { label }]) => (
+          <button type="button" key={id} aria-pressed={section === id} onClick={() => setSection(id)}>{label}</button>
+        ))}
+      </nav>
+      {logoutError && <p className="error" role="alert">{logoutError}</p>}
+      <View />
     </main>
   );
 }
