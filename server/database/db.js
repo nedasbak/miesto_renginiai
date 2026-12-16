@@ -1,0 +1,17 @@
+import { MongoClient } from 'mongodb';
+
+const uri = process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017';
+const client = new MongoClient(uri, { serverSelectionTimeoutMS: 5000 });
+const db = client.db(process.env.MONGODB_DB || 'miesto_renginiai');
+
+export async function connectDatabase() {
+  try {
+    await client.connect();
+    await db.command({ ping: 1 });
+  } catch (error) {
+    await client.close();
+    throw error;
+  }
+}
+
+export default db;
