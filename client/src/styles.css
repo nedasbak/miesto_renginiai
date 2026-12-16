@@ -282,6 +282,30 @@ button:disabled {
   gap: .5rem;
 }
 
+.delete-event-button {
+  border-color: #b76b63;
+  color: #922724;
+  background: #fff;
+}
+
+.danger-button {
+  border-color: #922724;
+  background: #922724;
+}
+
+.delete-dialog {
+  width: min(100% - 2rem, 26rem);
+  padding: clamp(1.25rem, 5vw, 1.75rem);
+  border: 1px solid #d5e0d9;
+  border-radius: .75rem;
+  color: inherit;
+}
+
+.delete-dialog::backdrop { background: rgb(17 34 29 / 45%); }
+.delete-dialog h2 { margin: 0; }
+.delete-dialog p { overflow-wrap: anywhere; }
+.delete-dialog .filter-actions { justify-content: flex-end; }
+
 .event-status {
   width: fit-content;
   padding: .25rem .55rem;

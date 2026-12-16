@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { apiRequest } from './api.js';
 import { formatEventDate } from './eventDates.js';
 import EventForm from './EventForm.jsx';
@@ -14,6 +14,10 @@ export default function UserEvents({ user, onLogout, loggingOut, logoutError }) 
   const [error, setError] = useState('');
   const [eventForm, setEventForm] = useState(null);
   const [notice, setNotice] = useState('');
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState('');
+  const deleteDialog = useRef(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -29,6 +33,12 @@ export default function UserEvents({ user, onLogout, loggingOut, logoutError }) 
 
     return () => controller.abort();
   }, []);
+
+  useEffect(() => {
+    const dialog = deleteDialog.current;
+    if (deleteTarget && !dialog.open) dialog.showModal();
+    if (!deleteTarget && dialog.open) dialog.close();
+  }, [deleteTarget]);
 
   const categoryNames = new Map(results?.categories.map(category => [category.id, category.name]));
 
@@ -46,6 +56,31 @@ export default function UserEvents({ user, onLogout, loggingOut, logoutError }) 
     }));
     setNotice(eventForm.event ? 'Pakeitimai išsaugoti. Renginys laukia patvirtinimo.' : 'Renginys pateiktas tvirtinti.');
     setEventForm(null);
+  }
+
+  function confirmDeletion(event) {
+    setNotice('');
+    setDeleteError('');
+    setDeleteTarget(event);
+  }
+
+  async function removeEvent() {
+    setDeleting(true);
+    setDeleteError('');
+
+    try {
+      await apiRequest('/events/' + deleteTarget.id, { method: 'DELETE' });
+      setResults(previous => ({
+        ...previous,
+        events: previous.events.filter(event => event.id !== deleteTarget.id)
+      }));
+      setDeleteTarget(null);
+      setNotice('Renginys ištrintas.');
+    } catch (issue) {
+      setDeleteError(issue.message || 'Nepavyko ištrinti renginio.');
+    } finally {
+      setDeleting(false);
+    }
   }
 
   return (
@@ -99,12 +134,38 @@ export default function UserEvents({ user, onLogout, loggingOut, logoutError }) 
                     onClick={() => openForm(event)}
                     disabled={Boolean(eventForm)}
                   >Redaguoti</button>
+                  <button
+                    className="delete-event-button"
+                    type="button"
+                    aria-label={'Ištrinti renginį ' + event.title}
+                    onClick={() => confirmDeletion(event)}
+                    disabled={Boolean(eventForm)}
+                  >Ištrinti</button>
                 </div>
               </li>
             ))}
           </ul>
         )}
       </section>
+      <dialog
+        ref={deleteDialog}
+        className="delete-dialog"
+        aria-labelledby="delete-title"
+        onCancel={event => {
+          event.preventDefault();
+          if (!deleting) setDeleteTarget(null);
+        }}
+      >
+        <h2 id="delete-title">Ištrinti renginį?</h2>
+        <p>Bus ištrintas renginys „{deleteTarget?.title}“, jo nuotrauka ir įvertinimai.</p>
+        {deleteError && <p className="error" role="alert">{deleteError}</p>}
+        <div className="filter-actions">
+          <button type="button" className="secondary-button" disabled={deleting} onClick={() => setDeleteTarget(null)}>Atšaukti</button>
+          <button type="button" className="danger-button" disabled={deleting} onClick={removeEvent}>
+            {deleting ? 'Trinama…' : 'Ištrinti'}
+          </button>
+        </div>
+      </dialog>
     </main>
   );
 }
