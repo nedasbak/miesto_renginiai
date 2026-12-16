@@ -1,5 +1,6 @@
 import express from 'express';
 import { connectDatabase } from './database/db.js';
+import { sessionMiddleware } from './middleware/session.js';
 import authRouter from './routes/auth.js';
 
 const app = express();
@@ -9,6 +10,7 @@ app.get('/api/health', (req, res) => {
   res.json({ status: 'ok' });
 });
 
+app.use('/api', sessionMiddleware);
 app.use('/api/auth', express.json({ limit: '16kb' }), authRouter);
 
 app.use((error, req, res, next) => {

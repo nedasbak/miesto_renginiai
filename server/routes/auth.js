@@ -1,16 +1,25 @@
 import { Router } from 'express';
 import bcrypt from 'bcrypt';
 import { MongoServerError } from 'mongodb';
-import db from '../database/db.js';
+import { publicUser, users } from '../database/users.js';
+import { requireUser, sessionCookieName, sessionCookieOptions } from '../middleware/session.js';
 
 const authRouter = Router();
-const users = db.collection('users');
 const emailPattern = /^[^\s@\u0000-\u001f\u007f]+@[a-z0-9-]+(?:\.[a-z0-9-]+)+$/i;
+
+function normalizeEmail(email) {
+  return typeof email === 'string' ? email.trim().toLowerCase() : '';
+}
+
+authRouter.use((req, res, next) => {
+  res.set('Cache-Control', 'no-store');
+  next();
+});
 
 authRouter.post('/register', async (req, res) => {
   const { name, email, password } = req.body ?? {};
   const normalizedName = typeof name === 'string' ? name.trim() : '';
-  const normalizedEmail = typeof email === 'string' ? email.trim().toLowerCase() : '';
+  const normalizedEmail = normalizeEmail(email);
 
   if (!normalizedName || normalizedName.length > 100) {
     return res.status(400).json({ error: 'Įveskite vardą iki 100 simbolių.' });
@@ -34,9 +43,7 @@ authRouter.post('/register', async (req, res) => {
 
   try {
     const { insertedId } = await users.insertOne(account);
-    res.status(201).json({
-      user: { id: insertedId.toHexString(), name: account.name, email: account.email, role: account.role }
-    });
+    res.status(201).json({ user: publicUser({ ...account, _id: insertedId }) });
   } catch (error) {
     if (error instanceof MongoServerError && error.code === 11000) {
       return res.status(409).json({ error: 'Šis el. paštas jau užregistruotas.' });
@@ -44,6 +51,50 @@ authRouter.post('/register', async (req, res) => {
 
     throw error;
   }
+});
+
+authRouter.post('/login', async (req, res, next) => {
+  const { email, password } = req.body ?? {};
+  const normalizedEmail = normalizeEmail(email);
+
+  if (!normalizedEmail || typeof password !== 'string' || !password || Buffer.byteLength(password) > 72) {
+    return res.status(400).json({ error: 'Įveskite el. paštą ir galiojantį slaptažodį.' });
+  }
+
+  const account = await users.findOne({ email: normalizedEmail });
+
+  if (!account || !(await bcrypt.compare(password, account.passwordHash))) {
+    return res.status(401).json({ error: 'Neteisingas el. paštas arba slaptažodis.' });
+  }
+
+  if (account.isBlocked) {
+    return res.status(403).json({ error: 'Jūsų paskyra užblokuota.' });
+  }
+
+  const user = publicUser(account);
+  req.session.regenerate(error => {
+    if (error) return next(error);
+
+    req.session.userId = user.id;
+    req.session.save(saveError => {
+      if (saveError) return next(saveError);
+
+      res.json({ user });
+    });
+  });
+});
+
+authRouter.get('/me', requireUser, (req, res) => {
+  res.json({ user: req.user });
+});
+
+authRouter.post('/logout', (req, res, next) => {
+  req.session.destroy(error => {
+    if (error) return next(error);
+
+    res.clearCookie(sessionCookieName, { ...sessionCookieOptions, secure: req.secure });
+    res.status(204).end();
+  });
 });
 
 export default authRouter;
