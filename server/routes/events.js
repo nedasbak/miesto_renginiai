@@ -1,28 +1,13 @@
 import { Router } from 'express';
 import { ObjectId } from 'mongodb';
 import db from '../database/db.js';
+import { activeEventFilter, eventDetails, events } from '../database/events.js';
 import { requireUser } from '../middleware/session.js';
 import { deleteEventImage, eventImageDirectory, readEventForm, saveEventImage } from '../services/eventImages.js';
 
 const eventsRouter = Router();
-const events = db.collection('events');
 const categories = db.collection('categories');
 const ratings = db.collection('ratings');
-const activeEvent = { isDeleting: { $ne: true } };
-
-function eventDetails(event) {
-  const id = event._id.toHexString();
-
-  return {
-    id,
-    title: event.title,
-    categoryId: event.categoryId.toHexString(),
-    startsAt: event.startsAt,
-    location: event.location,
-    status: event.status,
-    imageUrl: '/api/events/' + id + '/image'
-  };
-}
 
 function parseStartTime(value) {
   if (typeof value !== 'string') return null;
@@ -45,17 +30,24 @@ function ownedEventFilter(req) {
 
 eventsRouter.get('/mine', requireUser, async (req, res) => {
   const userId = ObjectId.createFromHexString(req.user.id);
-  const documents = await events.find({ userId, ...activeEvent }).sort({ startsAt: 1, _id: 1 }).toArray();
+  const documents = await events.find({ userId, ...activeEventFilter }).sort({ startsAt: 1, _id: 1 }).toArray();
 
   res.set('Cache-Control', 'private, no-store');
   res.json({ events: documents.map(eventDetails) });
 });
 
 eventsRouter.get('/:eventId/image', requireUser, async (req, res, next) => {
-  const filter = ownedEventFilter(req);
-  const event = filter
-    ? await events.findOne({ ...filter, ...activeEvent }, { projection: { imagePath: 1 } })
-    : null;
+  const { eventId } = req.params;
+  if (!ObjectId.isValid(eventId)) {
+    return res.status(404).json({ error: 'Renginio nuotrauka nerasta.' });
+  }
+
+  const filter = { _id: ObjectId.createFromHexString(eventId), ...activeEventFilter };
+  if (req.user.role !== 'admin') {
+    filter.userId = ObjectId.createFromHexString(req.user.id);
+  }
+
+  const event = await events.findOne(filter, { projection: { imagePath: 1 } });
   if (!event) {
     return res.status(404).json({ error: 'Renginio nuotrauka nerasta.' });
   }
@@ -139,7 +131,7 @@ eventsRouter.post('/', requireUser, readEventForm, validateEventForm, async (req
 
 async function requireEventOwner(req, res, next) {
   const ownership = ownedEventFilter(req);
-  const filter = { ...ownership, ...activeEvent };
+  const filter = { ...ownership, ...activeEventFilter };
   if (!ownership || !await events.findOne(filter, { projection: { _id: 1 } })) {
     return res.status(404).json({ error: 'Renginys nerastas.' });
   }

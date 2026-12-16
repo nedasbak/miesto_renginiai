@@ -3,6 +3,7 @@ import { createServer } from 'node:http';
 import { resolve } from 'node:path';
 import { connectDatabase } from './database/db.js';
 import { sessionMiddleware } from './middleware/session.js';
+import adminRouter from './routes/admin.js';
 import authRouter from './routes/auth.js';
 import categoriesRouter from './routes/categories.js';
 import eventsRouter from './routes/events.js';
@@ -16,6 +17,7 @@ app.get('/api/health', (req, res) => {
 });
 
 app.use('/api', sessionMiddleware);
+app.use('/api/admin', adminRouter);
 app.use('/api/auth', express.json({ limit: '16kb' }), authRouter);
 app.use('/api/categories', categoriesRouter);
 app.use('/api/events', eventsRouter);
