@@ -4,7 +4,7 @@ import { resolve } from 'node:path';
 import { fileTypeFromBuffer } from 'file-type';
 import multer from 'multer';
 
-const uploadDirectory = process.env.UPLOAD_DIR
+export const eventImageDirectory = process.env.UPLOAD_DIR
   ? resolve(process.env.UPLOAD_DIR)
   : resolve(import.meta.dirname, '../../uploads');
 const imageTypes = new Set(['image/jpeg', 'image/png', 'image/webp']);
@@ -37,10 +37,10 @@ export async function saveEventImage(file) {
   if (!imageTypes.has(type?.mime)) return null;
 
   const filename = randomUUID() + '.' + type.ext;
-  await mkdir(uploadDirectory, { recursive: true });
+  await mkdir(eventImageDirectory, { recursive: true });
 
   try {
-    await writeFile(resolve(uploadDirectory, filename), file.buffer, { flag: 'wx' });
+    await writeFile(resolve(eventImageDirectory, filename), file.buffer, { flag: 'wx' });
   } catch (error) {
     if (error.code !== 'EEXIST') {
       await deleteEventImage(filename).catch(console.error);
@@ -52,5 +52,5 @@ export async function saveEventImage(file) {
 }
 
 export function deleteEventImage(filename) {
-  return rm(resolve(uploadDirectory, filename), { force: true });
+  return rm(resolve(eventImageDirectory, filename), { force: true });
 }

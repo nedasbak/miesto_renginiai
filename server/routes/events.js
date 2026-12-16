@@ -2,11 +2,25 @@ import { Router } from 'express';
 import { ObjectId } from 'mongodb';
 import db from '../database/db.js';
 import { requireUser } from '../middleware/session.js';
-import { deleteEventImage, readEventForm, saveEventImage } from '../services/eventImages.js';
+import { deleteEventImage, eventImageDirectory, readEventForm, saveEventImage } from '../services/eventImages.js';
 
 const eventsRouter = Router();
 const events = db.collection('events');
 const categories = db.collection('categories');
+
+function eventDetails(event) {
+  const id = event._id.toHexString();
+
+  return {
+    id,
+    title: event.title,
+    categoryId: event.categoryId.toHexString(),
+    startsAt: event.startsAt,
+    location: event.location,
+    status: event.status,
+    imageUrl: '/api/events/' + id + '/image'
+  };
+}
 
 function parseStartTime(value) {
   if (typeof value !== 'string') return null;
@@ -16,6 +30,42 @@ function parseStartTime(value) {
 
   return Number.isNaN(date.getTime()) || date.toISOString() !== iso ? null : date;
 }
+
+eventsRouter.get('/mine', requireUser, async (req, res) => {
+  const userId = ObjectId.createFromHexString(req.user.id);
+  const documents = await events.find({ userId }).sort({ startsAt: 1, _id: 1 }).toArray();
+
+  res.set('Cache-Control', 'private, no-store');
+  res.json({ events: documents.map(eventDetails) });
+});
+
+eventsRouter.get('/:eventId/image', requireUser, async (req, res, next) => {
+  const { eventId } = req.params;
+  if (!ObjectId.isValid(eventId)) {
+    return res.status(404).json({ error: 'Renginio nuotrauka nerasta.' });
+  }
+
+  const event = await events.findOne(
+    { _id: ObjectId.createFromHexString(eventId), userId: ObjectId.createFromHexString(req.user.id) },
+    { projection: { imagePath: 1 } }
+  );
+  if (!event) {
+    return res.status(404).json({ error: 'Renginio nuotrauka nerasta.' });
+  }
+
+  res.sendFile(event.imagePath, {
+    root: eventImageDirectory,
+    headers: { 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff' }
+  }, error => {
+    if (!error) return;
+
+    if (error.status === 404 && !res.headersSent) {
+      return res.status(404).json({ error: 'Renginio nuotrauka nerasta.' });
+    }
+
+    next(error);
+  });
+});
 
 eventsRouter.post('/', requireUser, readEventForm, async (req, res) => {
   const { title, categoryId, startsAt, location } = req.body;
@@ -67,16 +117,7 @@ eventsRouter.post('/', requireUser, readEventForm, async (req, res) => {
     throw error;
   }
 
-  res.status(201).json({
-    event: {
-      id: insertedId.toHexString(),
-      title: event.title,
-      categoryId: event.categoryId.toHexString(),
-      startsAt: event.startsAt,
-      location: event.location,
-      status: event.status
-    }
-  });
+  res.status(201).json({ event: eventDetails({ ...event, _id: insertedId }) });
 });
 
 export default eventsRouter;
