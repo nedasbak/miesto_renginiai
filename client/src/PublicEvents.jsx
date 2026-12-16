@@ -28,6 +28,8 @@ export default function PublicEvents() {
   const [error, setError] = useState('');
   const [categoryError, setCategoryError] = useState('');
   const [dateError, setDateError] = useState('');
+  const [ratingCounts, setRatingCounts] = useState({});
+  const [ratingError, setRatingError] = useState(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -82,6 +84,20 @@ export default function PublicEvents() {
     setQuery(new URLSearchParams());
   }
 
+  async function rateEvent(eventId) {
+    setRatingError(previous => previous?.eventId === eventId ? null : previous);
+
+    try {
+      const { ratingCount } = await apiRequest('/events/' + eventId + '/ratings', { method: 'POST' });
+      setRatingCounts(previous => ({
+        ...previous,
+        [eventId]: Math.max(previous[eventId] ?? 0, ratingCount)
+      }));
+    } catch {
+      setRatingError({ eventId, message: 'Nepavyko išsaugoti įvertinimo.' });
+    }
+  }
+
   const categoryNames = new Map(categories.map(category => [category.id, category.name]));
 
   return (
@@ -122,10 +138,21 @@ export default function PublicEvents() {
             <article key={event.id} className="event-card">
               <img src={event.imageUrl} alt="" loading="lazy" />
               <div className="event-card-body">
-                <p className="event-category">{categoryNames.get(event.categoryId)}</p>
-                <h2>{event.title}</h2>
-                <time dateTime={event.startsAt}>{eventDate.format(new Date(event.startsAt))}</time>
-                <p>{event.location}</p>
+                <div className="event-card-info">
+                  <p className="event-category">{categoryNames.get(event.categoryId)}</p>
+                  <h2>{event.title}</h2>
+                  <time dateTime={event.startsAt}>{eventDate.format(new Date(event.startsAt))}</time>
+                  <p>{event.location}</p>
+                </div>
+                <div className="event-rating">
+                  <span className="rating-count" role="status" aria-label="Įvertinimų skaičius">
+                    {Math.max(event.ratingCount, ratingCounts[event.id] ?? 0)}
+                  </span>
+                  <button type="button" aria-label={'Įvertinti renginį ' + event.title} onClick={() => rateEvent(event.id)}>
+                    <span aria-hidden="true">★</span>
+                  </button>
+                </div>
+                {ratingError?.eventId === event.id && <p className="error rating-error" role="alert">{ratingError.message}</p>}
               </div>
             </article>
           ))}

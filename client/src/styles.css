@@ -139,10 +139,36 @@ button:disabled {
 
 .event-card-body {
   display: grid;
-  gap: .55rem;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: .75rem;
   padding: 1rem;
   overflow-wrap: anywhere;
 }
+
+.event-card-info {
+  display: grid;
+  gap: .55rem;
+}
+
+.event-rating {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: .25rem;
+}
+
+.event-rating button {
+  width: 2.75rem;
+  padding: 0;
+  border-color: #dfc277;
+  color: #825308;
+  background: #fff3d3;
+  font-size: 1.4rem;
+}
+
+.event-rating button:hover { background: #ffe6a3; }
+.rating-count { font-weight: 700; font-variant-numeric: tabular-nums; }
+.rating-error { grid-column: 1 / -1; }
 
 .event-card h2, .event-card p { margin: 0; }
 .event-card h2 { font-size: 1.25rem; }
