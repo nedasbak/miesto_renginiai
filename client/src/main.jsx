@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { apiRequest } from './api.js';
 import PublicEvents from './PublicEvents.jsx';
+import UserEvents from './UserEvents.jsx';
 import './styles.css';
 
 async function request(path, options) {
@@ -78,6 +79,10 @@ function App() {
 
   const formTitle = registering ? 'Registracija' : 'Prisijungimas';
   const submitLabel = registering ? 'Registruotis' : 'Prisijungti';
+
+  if (user?.role === 'user') {
+    return <UserEvents user={user} onLogout={logout} loggingOut={busy} logoutError={error} />;
+  }
 
   return (
     <main className="auth-page">

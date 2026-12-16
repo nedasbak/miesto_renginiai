@@ -1,13 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { apiRequest } from './api.js';
+import { eventTimeZone, formatEventDate } from './eventDates.js';
 
-const timeZone = 'Europe/Vilnius';
-const eventDate = new Intl.DateTimeFormat('lt-LT', {
-  dateStyle: 'long',
-  timeStyle: 'short',
-  timeZone
-});
-const zoneOffset = new Intl.DateTimeFormat('en-GB', { timeZone, timeZoneName: 'longOffset' });
+const zoneOffset = new Intl.DateTimeFormat('en-GB', { timeZone: eventTimeZone, timeZoneName: 'longOffset' });
 
 function dateBoundary(value, nextDay = false) {
   const midnight = new Date(value + 'T00:00:00Z');
@@ -141,7 +136,7 @@ export default function PublicEvents() {
                 <div className="event-card-info">
                   <p className="event-category">{categoryNames.get(event.categoryId)}</p>
                   <h2>{event.title}</h2>
-                  <time dateTime={event.startsAt}>{eventDate.format(new Date(event.startsAt))}</time>
+                  <time dateTime={event.startsAt}>{formatEventDate(event.startsAt)}</time>
                   <p>{event.location}</p>
                 </div>
                 <div className="event-rating">
